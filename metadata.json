@@ -1,0 +1,6 @@
+{
+  "name": "FA Vision Enterprise",
+  "description": "An all-in-one business management solution and performance KPI dashboard powered by Prokip, tailored for the Ghanaian market.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
