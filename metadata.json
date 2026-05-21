@@ -1,6 +1,6 @@
 {
   "name": "FA Vision Enterprise",
-  "description": "An all-in-one business management solution and performance KPI dashboard powered by Prokip, tailored for the Ghanaian market.",
+  "description": "A premium e-commerce storefront and merchant catalog for FA Vision Enterprise furniture shop, featuring adaptive inventory uploads, a stylized digital storefront, live customer cart checkouts, and a Gemini-powered visual AI interior styling advisor.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

@@ -56,9 +56,9 @@ class BusinessViewModel(application: Application) : AndroidViewModel(application
     // Initialize with demo data if empty so the app has high initial aesthetic quality
     init {
         viewModelScope.launch {
-            products.first { true } // Wait for flow emission
-            // If database is completely vacant, prepopulate with realistic Ghanaian business entries
-            if (products.value.isEmpty()) {
+            // Wait for Room database flow to emit the actual list (bypassing stateIn initial value)
+            val dbProducts = repository.allProducts.first()
+            if (dbProducts.isEmpty()) {
                 prepopulateDemoData()
             }
         }
@@ -111,7 +111,10 @@ class BusinessViewModel(application: Application) : AndroidViewModel(application
         stock: Double,
         unit: String,
         expiryDateLong: Long?,
-        lowStockLimit: Double
+        lowStockLimit: Double,
+        material: String = "Teak Wood",
+        dimensions: String = "Standard Dimensions",
+        description: String = "Premium handcrafted local furniture piece."
     ) {
         viewModelScope.launch {
             val product = Product(
@@ -122,7 +125,10 @@ class BusinessViewModel(application: Application) : AndroidViewModel(application
                 stockQuantity = stock,
                 unitType = unit,
                 expiryDate = expiryDateLong,
-                lowStockThreshold = lowStockLimit
+                lowStockThreshold = lowStockLimit,
+                material = material,
+                dimensions = dimensions,
+                description = description
             )
             repository.insertProduct(product)
             statusMessage = "Added inventory: $name ($stock $unit)"
@@ -306,42 +312,100 @@ class BusinessViewModel(application: Application) : AndroidViewModel(application
     // Prepopulation of Demo Data for Exceptional First-Launch UX
     // -------------------------------------------------------------
     private suspend fun prepopulateDemoData() {
-        // Sample standard products for Ghanaian merchants
+        // Sample standard furniture items for FA Vision Enterprise
         val sampleProducts = listOf(
-            Product(name = "Verna Premium Water 500ml", costPrice = 1.20, sellingPrice = 2.00, category = "Groceries", stockQuantity = 64.0, unitType = "Pieces", expiryDate = System.currentTimeMillis() + (120L * 24 * 60 * 60 * 1000), lowStockThreshold = 10.0),
-            Product(name = "Alvaro Malt Drink - Can", costPrice = 4.50, sellingPrice = 7.00, category = "Groceries", stockQuantity = 32.0, unitType = "Pieces", expiryDate = System.currentTimeMillis() + (90L * 24 * 60 * 60 * 1000), lowStockThreshold = 5.0),
-            Product(name = "Blue Gate 650VA UPS", costPrice = 320.00, sellingPrice = 450.00, category = "Electronics", stockQuantity = 3.0, unitType = "Pieces", expiryDate = null, lowStockThreshold = 4.0), // Low stock alert trigger
-            Product(name = "Sunlight Detergent Powder", costPrice = 4.10, sellingPrice = 6.00, category = "Cosmetics", stockQuantity = 22.0, unitType = "Packs", expiryDate = null, lowStockThreshold = 5.0),
-            Product(name = "Ghana Kings Rice 5Kg", costPrice = 85.00, sellingPrice = 110.00, category = "Groceries", stockQuantity = 8.0, unitType = "Packs", expiryDate = System.currentTimeMillis() + (15L * 24 * 60 * 60 * 1000), lowStockThreshold = 3.0), // Expiring soon warning
-            Product(name = "Cerelac Millet 400g", costPrice = 28.00, sellingPrice = 38.00, category = "Groceries", stockQuantity = 1.0, unitType = "Pieces", expiryDate = System.currentTimeMillis() + (45L * 24 * 60 * 60 * 1000), lowStockThreshold = 5.0) // Low stock AND expiring soon
+            Product(
+                name = "Royal Mahogany Sofa Set",
+                costPrice = 2800.00,
+                sellingPrice = 4500.00,
+                category = "Living Room",
+                stockQuantity = 4.0,
+                unitType = "Sets",
+                expiryDate = null,
+                lowStockThreshold = 1.0,
+                material = "Mahogany & Linen",
+                dimensions = "3-Seater: 210x90x85 cm",
+                description = "Magnificent solid mahogany frame upholstered in pristine, stain-resistant cream ivory linen. Features double-padded feather cushions."
+            ),
+            Product(
+                name = "Arched Teak Bedframe",
+                costPrice = 1800.00,
+                sellingPrice = 2900.00,
+                category = "Bedroom",
+                stockQuantity = 5.0,
+                unitType = "Sets",
+                expiryDate = null,
+                lowStockThreshold = 1.0,
+                material = "Teak Wood",
+                dimensions = "King: 200x180x110 cm",
+                description = "Modern organic arching headboard hand-planed from mature Ghanaian teakwood. Silent slats design, finished in organic wood wax."
+            ),
+            Product(
+                name = "Lydia Live-Edge Dining Table",
+                costPrice = 2200.00,
+                sellingPrice = 3600.00,
+                category = "Dining",
+                stockQuantity = 3.0,
+                unitType = "Pcs",
+                expiryDate = null,
+                lowStockThreshold = 1.0,
+                material = "Teak & Black Steel",
+                dimensions = "6-Seater: 180x90x76 cm",
+                description = "Spectacular rustic teak center dining slab keeping original tree-edge lines, balanced atop industrial-grade matte black steel base legs."
+            ),
+            Product(
+                name = "Executive Sese Carved Desk",
+                costPrice = 1200.00,
+                sellingPrice = 2100.00,
+                category = "Office",
+                stockQuantity = 1.0,
+                unitType = "Pcs",
+                expiryDate = null,
+                lowStockThreshold = 2.0, // This will trigger a low stock warning for demo purposes
+                material = "Ebony-stained Sese",
+                dimensions = "145x70x75 cm",
+                description = "Beautiful modern study executive desk carved with traditional Ghanaian geometric prosperity relief patterns. Includes 3 integrated drawers."
+            ),
+            Product(
+                name = "Kente Velvet Accent Ottoman",
+                costPrice = 250.00,
+                sellingPrice = 480.00,
+                category = "Custom Accent",
+                stockQuantity = 15.0,
+                unitType = "Pcs",
+                expiryDate = null,
+                lowStockThreshold = 3.0,
+                material = "Cedarwood & Velvet",
+                dimensions = "Diameter: 55cm, H: 45cm",
+                description = "Vibrant handwoven traditional Kente geometric pattern luxury velvet cushion sitting on a sturdy solid cedar cedarwood core."
+            )
         )
 
         sampleProducts.forEach { repository.insertProduct(it) }
 
         // Sample customers
         val sampleCustomers = listOf(
-            CustomerDue(name = "Kwame Mensah Enterprise", phone = "0243456789", email = "kwame@mensah.com", outstandingBalance = 480.00),
-            CustomerDue(name = "Ama Serwah Shop", phone = "0559876543", email = "ama.serwah@gmail.com", outstandingBalance = 150.00),
-            CustomerDue(name = "Kofi Asante", phone = "0271122334", email = "kofi.asante@yahoo.com", outstandingBalance = 0.00)
+            CustomerDue(name = "Kofi Mensah (Accra)", phone = "+233 24 345 6789", email = "kofimensah@yahoo.com", outstandingBalance = 1500.00),
+            CustomerDue(name = "Dr. Serwaa Boateng", phone = "+233 55 987 6543", email = "dr.boateng@gmail.com", outstandingBalance = 2900.00),
+            CustomerDue(name = "Abiba Ofori", phone = "+233 27 112 2334", email = "abiba.ofori@outlook.com", outstandingBalance = 0.00)
         )
 
         sampleCustomers.forEach { repository.insertCustomer(it) }
 
         // Sample operating expenses
         val sampleExpenses = listOf(
-            Expense(category = "Transport", amount = 120.00, description = "Diesel fuel transport to Accra Wholesale Market"),
-            Expense(category = "Salaries", amount = 350.00, description = "Weekly part-time helper salary disbursement"),
-            Expense(category = "Electricity", amount = 180.00, description = "Prepaid ECG meter voucher recharge")
+            Expense(category = "Raw Materials", amount = 1200.00, description = "Premium seasoned Teak and Mahogany wood plank boards from sawing mill"),
+            Expense(category = "Salaries", amount = 850.00, description = "Weekly labor disbursement for master carpenters & upholstery polishers"),
+            Expense(category = "Transport", amount = 300.00, description = "Delivery of Sovereign Teak Bed group to East Legon residence customer")
         )
 
         sampleExpenses.forEach { repository.insertExpense(it) }
 
         // Sample Sales history to populate KPIs initially
         val sampleSales = listOf(
-            Sale(totalAmount = 220.00, profitAmount = 50.00, paymentMethod = "Cash", customerName = "Walk-in Customer", cashierName = "Ama (Cashier 1)", itemsSummary = "2x Ghana Kings Rice"),
-            Sale(totalAmount = 140.00, profitAmount = 40.00, paymentMethod = "M-Money (MoMo)", customerName = "Kofi Asante", cashierName = "Ama (Cashier 1)", itemsSummary = "20x Alvaro Malt Drink, 1x Sunlight"),
-            Sale(totalAmount = 450.00, profitAmount = 130.00, paymentMethod = "Credit (Debt)", customerName = "Kwame Mensah Enterprise", cashierName = "Yaw (Manager)", itemsSummary = "1x Blue Gate 650VA UPS"),
-            Sale(totalAmount = 16.00, profitAmount = 6.40, paymentMethod = "Cash", customerName = "Walk-in Customer", cashierName = "Ama (Cashier 1)", itemsSummary = "8x Verna Premium Water")
+            Sale(totalAmount = 4500.00, profitAmount = 1700.00, paymentMethod = "M-Money (MoMo)", customerName = "Abiba Ofori", cashierName = "FA Shop Mgr", itemsSummary = "1x Royal Mahogany Sofa Set"),
+            Sale(totalAmount = 960.00, profitAmount = 460.00, paymentMethod = "Cash", customerName = "Walk-in Customer", cashierName = "Teller Ama", itemsSummary = "2x Kente Velvet Accent Ottoman"),
+            Sale(totalAmount = 2900.00, profitAmount = 1100.00, paymentMethod = "Credit (Debt)", customerName = "Dr. Serwaa Boateng", cashierName = "FA Shop Mgr", itemsSummary = "1x Arched Teak Bedframe (Delivered)")
         )
 
         sampleSales.forEach { repository.insertSale(it) }

@@ -13,12 +13,15 @@ data class Product(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
     val name: String,
     val costPrice: Double,      // Cost to purchase/produce
-    val sellingPrice: Double,   // Point-of-sale retail price
-    val category: String,       // Inventory Category (e.g., Electronics, Grocery, Cosmetics)
+    val sellingPrice: Double,   // Retail Furniture catalog price
+    val category: String,       // e.g. "Living Room", "Bedroom", "Dining", "Office", "Custom"
     val stockQuantity: Double,  // Total units available
-    val unitType: String,       // Unit of scale (e.g., "Pieces", "Packs", "Rolls", "Kilograms")
-    val expiryDate: Long?,      // Timestamp for expiration (null if non-perishable)
-    val lowStockThreshold: Double = 5.0
+    val unitType: String = "Pcs", // Unit of scale
+    val expiryDate: Long? = null, // Optional/Unused for furniture
+    val lowStockThreshold: Double = 2.0,
+    val material: String = "Sese Wood", // e.g. Solid Mahogany, Teak, Leather, Linen, Sese Wood
+    val dimensions: String = "Standard Dimensions",
+    val description: String = "Premium handcrafted Ghanaian furniture piece styled with absolute ergonomic comfort and lifetime durability in mind."
 )
 
 @Entity(tableName = "sales")
